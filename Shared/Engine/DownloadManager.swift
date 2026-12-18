@@ -35,6 +35,10 @@ nonisolated final class DownloadManager: NSObject, URLSessionDownloadDelegate, @
         #endif
         configuration.sessionSendsLaunchEvents = true
         configuration.isDiscretionary = false
+        // Each file carries the exact Cookie header its extractor worked out;
+        // don't let the session's own cookie store replace or add to it.
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
         // Recreating the session with the same identifier reconnects to
         // transfers that finished while the app wasn't running.
         session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
@@ -75,7 +79,7 @@ nonisolated final class DownloadManager: NSObject, URLSessionDownloadDelegate, @
             try FileManager.default.moveItem(at: location, to: destination)
             onComplete(tag.item, tag.file, filename, nil)
         } catch {
-            onComplete(tag.item, tag.file, nil, error.localizedDescription)
+            onComplete(tag.item, tag.file, nil, DownloadFailure.describe(error))
         }
     }
 
@@ -89,7 +93,7 @@ nonisolated final class DownloadManager: NSObject, URLSessionDownloadDelegate, @
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
         guard let error, let tag = TaskTag(task.taskDescription) else { return }
-        onComplete(tag.item, tag.file, nil, error.localizedDescription)
+        onComplete(tag.item, tag.file, nil, DownloadFailure.describe(error))
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {

@@ -32,8 +32,9 @@ nonisolated enum DownloadNotifications {
             content.body = count > 1 ? "\(count) items from \(source)" : "From \(source)"
             if let attachment = attachment(for: item) { content.attachments = [attachment] }
         case .failed(let message):
-            content.title = "Couldn't download"
-            content.body = "\(source): \(message)"
+            let failure = DownloadFailure(message)
+            content.title = failure.title(site: item.site)
+            content.body = "\(source): \(failure.message(site: item.site))"
         default:
             return
         }

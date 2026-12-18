@@ -147,20 +147,25 @@ def via_yt_dlp(url, cookies):
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.sanitize_info(ydl.extract_info(url, download=False))
 
-    media = []
-    for entry in info.get("entries") or [info]:
-        if not entry:
-            continue
-        if entry.get("url"):
-            headers = dict(entry.get("http_headers") or {})
-            if entry.get("cookies"):
-                headers["Cookie"] = entry["cookies"]
-            media.append(media_entry(entry["url"], entry.get("ext"), headers,
-                                     entry.get("width"), entry.get("height")))
-        elif entry.get("extractor_key") == "Instagram" and entry.get("thumbnails"):
-            # yt-dlp keeps Instagram photos as thumbnails, including the original.
-            image = best_instagram_image(entry["thumbnails"])
-            media.append(media_entry(image["url"], guess_ext(image["url"], "jpg")))
+        media = []
+        for entry in info.get("entries") or [info]:
+            if not entry:
+                continue
+            if entry.get("url"):
+                headers = dict(entry.get("http_headers") or {})
+                # Some CDNs (TikTok's) only serve the file with the cookies
+                # set during extraction. Build a real Cookie header from the
+                # jar: the info dict's "cookies" field is Set-Cookie style
+                # (with Domain=, Path=, Expires=…) and the CDN rejects it.
+                cookie_header = ydl.cookiejar.get_cookie_header(entry["url"])
+                if cookie_header:
+                    headers["Cookie"] = cookie_header
+                media.append(media_entry(entry["url"], entry.get("ext"), headers,
+                                         entry.get("width"), entry.get("height")))
+            elif entry.get("extractor_key") == "Instagram" and entry.get("thumbnails"):
+                # yt-dlp keeps Instagram photos as thumbnails, including the original.
+                image = best_instagram_image(entry["thumbnails"])
+                media.append(media_entry(image["url"], guess_ext(image["url"], "jpg")))
 
     return {
         "title": info.get("description") or info.get("title"),

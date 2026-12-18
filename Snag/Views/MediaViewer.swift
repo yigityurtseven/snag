@@ -112,20 +112,25 @@ struct MediaViewer: View {
     }
 
     private func failure(item: MediaItem, message: String) -> some View {
-        VStack(spacing: 16) {
+        let failure = DownloadFailure(message)
+        let canLogIn = Accounts.supported.contains(item.site)
+        let loggedIn = canLogIn ? accounts.loggedIn.contains(item.site) : nil
+        return VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(.orange)
-            Text("Couldn't download this post").font(.title3.bold())
-            Text(message)
+            Text(failure.title(site: item.site))
+                .font(.title3.bold())
+                .multilineTextAlignment(.center)
+            Text(failure.message(site: item.site, loggedIn: loggedIn))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .lineLimit(6)
             VStack(spacing: 10) {
-                if Self.needsLogin(message), Accounts.supported.contains(item.site), !accounts.loggedIn.contains(item.site) {
+                if failure.suggestsLogin, canLogIn {
                     Button { loginSite = item.site } label: {
-                        Label("Log in to \(item.site.displayName)", systemImage: "person.crop.circle")
+                        Label(loggedIn == true ? "Log in Again" : "Log in to \(item.site.displayName)",
+                              systemImage: "person.crop.circle")
                             .frame(maxWidth: 260)
                     }
                     .buttonStyle(.glassProminent)
@@ -137,6 +142,7 @@ struct MediaViewer: View {
             }
             .controlSize(.large)
             .padding(.top, 4)
+            FailureDetails(detail: failure.detail)
         }
         .foregroundStyle(.white)
         .padding(32)
@@ -289,10 +295,34 @@ struct MediaViewer: View {
             .accessibilityLabel("Save to Photos")
         }
     }
+}
 
-    static func needsLogin(_ message: String) -> Bool {
-        let message = message.lowercased()
-        return ["login", "log in", "logged in", "cookies", "authenticat", "private"].contains { message.contains($0) }
+// MARK: Failure details
+
+/// The raw error, tucked away: useful when reporting a problem, noise otherwise.
+private struct FailureDetails: View {
+    let detail: String
+    @State private var isShown = false
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Button(isShown ? "Hide Details" : "Show Details") {
+                withAnimation(.smooth(duration: 0.25)) { isShown.toggle() }
+            }
+            .font(.footnote)
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            if isShown {
+                ScrollView {
+                    Text(detail)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxWidth: 420, maxHeight: 140)
+            }
+        }
     }
 }
 

@@ -172,8 +172,8 @@ struct LibraryCard: View {
                     .progressViewStyle(.circular)
                     .controlSize(.small)
             }
-        case .failed:
-            StatusOverlay(title: "Failed") {
+        case .failed(let message):
+            StatusOverlay(title: DownloadFailure(message).shortLabel) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.title3)
                     .foregroundStyle(.orange)

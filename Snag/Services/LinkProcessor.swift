@@ -173,7 +173,7 @@ final class LinkProcessor {
                 downloads.enqueue(file, for: item.id)
             }
         } catch {
-            store.update(item.id) { $0.status = .failed(error.localizedDescription) }
+            store.update(item.id) { $0.status = .failed(DownloadFailure.describe(error)) }
         }
         if let item = store.item(item.id) { activities.update(item) }
     }
